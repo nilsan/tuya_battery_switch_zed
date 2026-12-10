@@ -3,6 +3,7 @@
 #define FACTORY_RESET_COUNTER   5       /* number for factory reset                     */
 #define BATTERY_COUNTER         4       /* battery reporting counter and findbind start */
 #define RESET_DEVICE_COUNTER    10      /* press 10 times to reboot                     */
+#define SERVICE_BUTTON_HOLD_TIME TIMEOUT_TICK_5SEC /* service button hold for factory reset */
 
 typedef struct {
     bool        released;
@@ -26,6 +27,7 @@ static ev_timer_event_t *timerClearSleepEvt = NULL;
 static ev_timer_event_t *timerFactoryResetEvt = NULL;
 static ev_timer_event_t *timerButtonFindBindEvt = NULL;
 static app_button_t app_button[DEVICE_BUTTON_MAX];
+static app_button_t service_button;
 static bool buttonFindBindFlag = false;
 static bool factory_reset = false;
 
@@ -748,7 +750,55 @@ static void read_button_toggle(uint8_t i) {
     }
 }
 
+/*
+ * Optional service button (device->service_gpio, e.g. the "pair" button of the TS0215A SOS button).
+ * Short click     - reboot (stays in the network).
+ * Hold >= 5 sec   - factory reset and start network steering (pairing), all LEDs blink.
+ */
+static void read_button_service() {
+
+    app_button_t *button = &service_button;
+
+    if (!device->service_gpio.gpio) return;
+
+    if (!drv_gpio_read(device->service_gpio.gpio)) {
+        if (button->debounce != device->button_debounce) {
+            button->debounce++;
+            if (button->debounce == device->button_debounce) {
+                APP_DEBUG(DEBUG_BUTTON_EN, "Service button pressed\r\n");
+                button->pressed = true;
+                button->hold = HOLD_NOT_PRESENT;
+                button->pressed_time = clock_time();
+                g_appCtx.not_sleep = true;
+                light_blink_start(1, 30, 100, 0);
+            }
+        }
+        if (button->pressed && button->hold == HOLD_NOT_PRESENT &&
+                clock_time_exceed(button->pressed_time, SERVICE_BUTTON_HOLD_TIME)) {
+            APP_DEBUG(DEBUG_BUTTON_EN, "Service button hold. Factory reset\r\n");
+            button->hold = HOLD_PRESENT;
+            if (timerFactoryResetEvt) TL_ZB_TIMER_CANCEL(&timerFactoryResetEvt);
+            button_factory_reset_start(0);
+        }
+    } else {
+        if (button->debounce != 1) {
+            button->debounce--;
+            if (button->debounce == 1 && button->pressed) {
+                button->pressed = false;
+                if (button->hold == HOLD_NOT_PRESENT) {
+                    APP_DEBUG(DEBUG_BUTTON_EN, "Service button click. Reboot\r\n");
+                    zb_resetDevice();
+                }
+                button->hold = HOLD_NOT_PRESENT;
+                if (!repeat_cmd_num) clearSleepTimer();
+            }
+        }
+    }
+}
+
 void button_handler() {
+
+    read_button_service();
 
     for (uint8_t i = 0; i < device->button_num; i++) {
         switch(device_settings.switchType[i]) {
@@ -780,6 +830,12 @@ void button_handler() {
 
 u8 button_idle() {
     app_button_t *button = NULL;
+    if (device->service_gpio.gpio) {
+        button = &service_button;
+        if ((button->debounce != 1 && button->debounce != device->button_debounce) || button->pressed) {
+            return true;
+        }
+    }
     for (uint8_t i = 0; i < device->button_num; i++) {
         button = &app_button[i];
         if ((button->debounce != 1 && button->debounce != device->button_debounce) ||
@@ -802,6 +858,14 @@ void button_init() {
         button->dir_up = false;
         button->pressed_time = clock_time();
     }
+    button = &service_button;
+    button->debounce = 1;
+    button->hold = HOLD_NOT_PRESENT;
+    button->counter = 0;
+    button->pressed = false;
+    button->released = false;
+    button->dir_up = false;
+    button->pressed_time = clock_time();
 }
 
 void clearButtonSleepTimer() {
