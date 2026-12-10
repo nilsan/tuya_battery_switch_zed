@@ -551,7 +551,8 @@ static inline void app_gpio_init(int anaRes_init_en) {
             reg_gpio_pc_oen = 0xD7;
             //dataO
             if (first_start) reg_gpio_pc_out = 0x20;
-            else reg_gpio_pc_out = 0x20 | (get_led_status(0)?BIT(3):0x00);
+            /* led_status is also set while the status LED (PD2) stands in for LED1 */
+            else reg_gpio_pc_out = 0x20 | ((get_led_status(0) && !get_status_led_status())?BIT(3):0x00);
             //ds
             analog_write(areg_gpio_pc_ds, 0xFF);
             reg_gpio_pc_gpio = 0xFF;
