@@ -641,6 +641,9 @@ static void read_button_toggle(uint8_t i) {
                             case ZCL_SWITCH_ACTION_TOGGLE:
                                 cmd_onoff = ZCL_CMD_ONOFF_TOGGLE;
                                 break;
+                            case ZCL_CUSTOM_SWITCH_ACTION_ON_DOUBLE_OFF:
+                                cmd_onoff = ZCL_CMD_ONOFF_ON;
+                                break;
                             default:
                                 break;
                         }
@@ -651,6 +654,13 @@ static void read_button_toggle(uint8_t i) {
                     }
                 } else if (button->pressed && !clock_time_exceed(button->pressed_time, TIMEOUT_TICK_500MS)) {
                     button->counter++;
+                    /* On/double-off: the second press sends Off at once, without waiting for more presses */
+                    if (button->counter == 2 &&
+                            device_settings.switchActions[i] == ZCL_CUSTOM_SWITCH_ACTION_ON_DOUBLE_OFF &&
+                            device_settings.switchType[i] == ZCL_SWITCH_TYPE_TOGGLE &&
+                            zb_isDeviceJoinedNwk()) {
+                        app_cmdOnOff(i+1, ZCL_CMD_ONOFF_OFF);
+                    }
                 }
                 button->hold_time = button->pressed_time = clock_time();
             }
@@ -662,7 +672,8 @@ static void read_button_toggle(uint8_t i) {
                 button->released = true;
                 g_appCtx.not_sleep = true;
 //                APP_DEBUG(DEBUG_BUTTON_EN, "Key %d released toggle\r\n", i+1);
-                if((button->counter == 1 || button->hold == HOLD_FIX) && zb_isDeviceJoinedNwk()) {
+                if((button->counter == 1 || button->hold == HOLD_FIX) && zb_isDeviceJoinedNwk() &&
+                        device_settings.switchActions[i] != ZCL_CUSTOM_SWITCH_ACTION_ON_DOUBLE_OFF) {
                     if (device_settings.switchType[i] == ZCL_SWITCH_TYPE_MOMENTARY) {
                         cmd_onoff = ZCL_SWITCH_ACTION_ON_OFF;
                         switch(device_settings.switchActions[i]) {

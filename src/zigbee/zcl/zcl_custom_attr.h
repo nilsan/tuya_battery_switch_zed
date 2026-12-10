@@ -17,4 +17,8 @@ enum {
     ZCL_CUSTOM_SWITCH_TYPE_MAXNUM
 };
 
+/* Custom switchActions value (after ZCL_SWITCH_ACTION_ON_OFF/OFF_ON/TOGGLE), toggle switch type only:
+ * first press sends On at once, a second press within 500 ms sends Off at once. */
+#define ZCL_CUSTOM_SWITCH_ACTION_ON_DOUBLE_OFF  0x03
+
 #endif /* SRC_ZIGBEE_ZCL_ZCL_CUSTOM_ATTR_H_ */
