@@ -1,8 +1,10 @@
 // Zigbee2MQTT external converter for TS0041-M008-SlD:
 // Tuya TS0215A SOS button (_TZ3000_nxdziqzc, board RSH-SOS05-ZIGBEE-V1.0) with this custom firmware.
-// Reuses the built-in TS0041-M001-SlD definition (1 button) with the M008 model ID.
+// Reuses the built-in TS0041-M001-SlD definition (1 button) with the M008 model ID,
+// and adds the battery voltage (genPowerCfg batteryVoltage, reported since v1.0.07).
 // Not needed once TS0041-M008-SlD is added to zigbee-herdsman-converters.
 import {definitions} from "zigbee-herdsman-converters/devices/slacky_diy";
+import * as m from "zigbee-herdsman-converters/lib/modernExtend";
 
 const base = definitions.find((d) => d.model === "TS0041-M001-SlD");
 
@@ -12,4 +14,5 @@ export default {
     model: "TS0041-M008-SlD",
     description: "Tuya TS0215A SOS button with custom firmware (1 button)",
     whiteLabel: undefined,
+    extend: [...base.extend, m.battery({percentage: false, voltage: true, voltageReporting: false})],
 };

@@ -60,6 +60,7 @@ typedef struct{
  *  @brief Defined for power configuration cluster attributes
  */
 typedef struct{
+    uint8_t  batteryVoltage;      //0x20, in 100 mV units
     uint8_t  batteryPercentage;   //0x21
 }zcl_powerAttr_t;
 
