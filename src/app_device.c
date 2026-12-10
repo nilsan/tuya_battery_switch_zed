@@ -27,6 +27,7 @@ static void device_model_init() {
             device_gpio_init(&device->led_gpio[i]);
         }
         if (device->service_gpio.gpio) device_gpio_init(&device->service_gpio);
+        if (device->status_led_gpio.gpio) device_gpio_init(&device->status_led_gpio);
 #if UART_PRINTF_MODE && DEBUG_GPIO_EN
     } else {
         for (uint8_t i = 0; i < device->button_num; i++) {
@@ -34,6 +35,7 @@ static void device_model_init() {
             device_gpio_init(&device->led_gpio[i]);
         }
         if (device->service_gpio.gpio) device_gpio_init(&device->service_gpio);
+        if (device->status_led_gpio.gpio) device_gpio_init(&device->status_led_gpio);
 #endif
     }
 #if UART_PRINTF_MODE
@@ -467,6 +469,10 @@ void device_init() {
         device_object[devi].service_gpio.output = OFF;
         device_object[devi].service_gpio.func = AS_GPIO;
         device_object[devi].service_gpio.pull = PM_PIN_PULLUP_1M;
+        device_object[devi].status_led_gpio.gpio = GPIO_PD2;
+        device_object[devi].status_led_gpio.input = OFF;
+        device_object[devi].status_led_gpio.output = ON;
+        device_object[devi].status_led_gpio.func = AS_GPIO;
         device_object[devi].debug_gpio.gpio = GPIO_PB1;
         device_object[devi].debug_gpio.input = OFF;
         device_object[devi].debug_gpio.output = ON;
