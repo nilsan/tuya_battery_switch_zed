@@ -527,7 +527,8 @@ static inline void app_gpio_init(int anaRes_init_en) {
             /* TS0215A _TZ3000_nxdziqzc Tuya SOS button - model_8
              * Not dumped from stock firmware: derived from the pinout
              * (button PB5, service button PC2, LED1 PC3, LED2 PD2) and the
-             * common ZTU values used by the other models (PB1 debug TX, PC5 high, PA7 SWS pull-up). */
+             * common ZTU values used by the other models (PB1 debug TX, PA7 SWS pull-up).
+             * PC5 (driven high on the other models) is left as an input: its use on this board is unknown. */
 
             reg_gpio_pa_setting1 = 0xFF8080;
             reg_gpio_pa_setting2 = 0x7FFF00;
@@ -547,12 +548,12 @@ static inline void app_gpio_init(int anaRes_init_en) {
             //PC group
             //ie - PC2 service button
             analog_write(areg_gpio_pc_ie, 0x04);
-            //oen - PC3 LED1 and PC5 outputs
-            reg_gpio_pc_oen = 0xD7;
+            //oen - PC3 LED1 output
+            reg_gpio_pc_oen = 0xF7;
             //dataO
-            if (first_start) reg_gpio_pc_out = 0x20;
+            if (first_start) reg_gpio_pc_out = 0x00;
             /* led_status is also set while the status LED (PD2) stands in for LED1 */
-            else reg_gpio_pc_out = 0x20 | ((get_led_status(0) && !get_status_led_status())?BIT(3):0x00);
+            else reg_gpio_pc_out = ((get_led_status(0) && !get_status_led_status())?BIT(3):0x00);
             //ds
             analog_write(areg_gpio_pc_ds, 0xFF);
             reg_gpio_pc_gpio = 0xFF;

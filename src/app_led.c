@@ -26,11 +26,21 @@ static bool use_status_led() {
 
 void led_on(uint8_t pin_idx) {
     APP_DEBUG(DEBUG_LED_EN, "LED %d is ON\r\n", pin_idx+1);
+    /* only one of the button LED and the status LED is lit at a time */
     if (use_status_led()) {
-        if (device->device_en) drv_gpio_write(device->status_led_gpio.gpio, LED_ON(device->led_on));
+        if (device->device_en) {
+            drv_gpio_write(device->led_gpio[pin_idx].gpio, LED_OFF(device->led_off));
+            drv_gpio_write(device->status_led_gpio.gpio, LED_ON(device->led_on));
+        }
         status_led_status = true;
     } else {
-        if (device->device_en) drv_gpio_write(device->led_gpio[pin_idx].gpio, LED_ON(device->led_on));
+        if (device->device_en) {
+            if (device->status_led_gpio.gpio) {
+                drv_gpio_write(device->status_led_gpio.gpio, LED_OFF(device->led_off));
+                status_led_status = false;
+            }
+            drv_gpio_write(device->led_gpio[pin_idx].gpio, LED_ON(device->led_on));
+        }
     }
     light[pin_idx].led_status = true;
 }

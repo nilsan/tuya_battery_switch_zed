@@ -449,7 +449,7 @@ void device_init() {
         /* TS0215A _TZ3000_nxdziqzc Tuya SOS button (RSH-SOS05-ZIGBEE-V1.0, ZTU) - model_8
          * K2 (big SOS button) PB5 -> K2 -> 1k -> GND
          * BUT1 (pair button)  PC2 -> GND, used as service button
-         * LED1 PC3 (active high), LED2 PD2 (active high, not used) */
+         * LED1 PC3 (blue, active high), LED2 PD2 (red, active high, status LED) */
         device_object[devi].device_en = OFF;
         device_object[devi].button_num = 1;
         device_object[devi].button_gpio[0].gpio = GPIO_PB5;
